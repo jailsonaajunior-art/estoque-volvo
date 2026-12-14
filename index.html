@@ -12,7 +12,7 @@
     input { border: 2px solid #d3dae6; background: #fafbfd; outline: none; text-transform: uppercase; }
     input:focus { border-color: #1a4a8a; background: #fff; }
     button { background: #1a4a8a; color: #fff; border: none; cursor: pointer; font-weight: 600; min-height: 52px; transition: transform .1s; }
-    button:active { transform: scale(.97); }
+    button:disabled { opacity: .5; cursor: not-allowed; }
     button.sec { background: #5f6b7a; }
     button.ia { background: #7a3db8; }
     #msg { margin-top: 16px; padding: 14px; border-radius: 12px; display: none; font-size: 17px; font-weight: 600; word-break: break-word; line-height: 1.35; }
@@ -103,12 +103,19 @@
     } catch (e) { erro(e); }
   }
 
+  let sugerindo = false;
   async function sugerir() {
+    if (sugerindo) return;
+    sugerindo = true;
+    const btIa = document.querySelector('button.ia');
+    btIa.disabled = true;
     msg('Buscando sugestões...', 'info');
     $('opcoes').innerHTML = '';
     try {
       const r = await api({ acao: 'sugerir', codigo: $('codigo').value.trim() });
-      const ops = r.opcoes || [];
+      if (!aguardandoApelido) return;
+      $('opcoes').innerHTML = '';
+      const ops = Array.from(new Set(r.opcoes || []));
       if (!ops.length) return msg('Nenhuma sugestão encontrada. Digite manualmente.', 'err');
       ops.forEach(o => {
         const b = document.createElement('button');
@@ -122,6 +129,7 @@
         ? 'Opções da planilha: toque em uma para escolher.'
         : 'Sugestão do Google/Gemini (confira antes de salvar).', 'info');
     } catch (e) { erro(e); }
+    finally { sugerindo = false; btIa.disabled = false; }
   }
 
   async function salvarNovo() {
