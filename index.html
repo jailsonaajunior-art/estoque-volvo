@@ -27,8 +27,8 @@
 
   <div id="novo">
     <p><b>Código novo!</b> Informe o apelido da peça:</p>
-    <input id="apelido" placeholder="Apelido da peça">
-    <button class="ia" onclick="sugerir()">✨ Sugerir com Gemini</button>
+        <div id="opcoes"></div>
+    <button class="ia" onclick="sugerir()">✨ Ver sugestões</button>
     <button onclick="salvarNovo()">Salvar</button>
     <button class="sec" onclick="cancelar()">Cancelar</button>
   </div>
@@ -95,11 +95,23 @@
   }
 
   async function sugerir() {
-    msg('Perguntando ao Gemini...', 'info');
+    msg('Buscando sugestões...', 'info');
+    $('opcoes').innerHTML = '';
     try {
       const r = await api({ acao: 'sugerir', codigo: $('codigo').value.trim() });
-      if (r.apelido) { $('apelido').value = r.apelido; msg('Sugestão: ' + r.apelido + ' (confira antes de salvar)', 'info'); }
-      else msg('Gemini não teve certeza. Digite manualmente.', 'err');
+      const ops = r.opcoes || [];
+      if (!ops.length) return msg('Nenhuma sugestão encontrada. Digite manualmente.', 'err');
+      ops.forEach(o => {
+        const b = document.createElement('button');
+        b.className = 'sec';
+        b.textContent = o;
+        b.onclick = () => { $('apelido').value = o; };
+        $('opcoes').appendChild(b);
+      });
+      if (ops.length === 1) $('apelido').value = ops[0];
+      msg(r.fonte === 'planilha'
+        ? 'Opções da planilha: toque em uma para escolher.'
+        : 'Sugestão do Google/Gemini (confira antes de salvar).', 'info');
     } catch (e) { erro(e); }
   }
 
@@ -118,7 +130,7 @@
   function cancelar() { resetar(); $('msg').style.display = 'none'; }
 
   function resetar() {
-    $('codigo').value = ''; $('apelido').value = '';
+    $('codigo').value = ''; $('apelido').value = ''; $('opcoes').innerHTML = '';
     $('novo').style.display = 'none';
     aguardandoApelido = false;
     ocupado = false;
