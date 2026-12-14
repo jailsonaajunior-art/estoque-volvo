@@ -40,6 +40,7 @@
 <script>
   const API_URL = 'https://script.google.com/macros/s/AKfycbyj-5qFX_4Ugr-atqZNijr1fOalvreXnxkla23BAtMayV0BrudGjjyOYBWa1BUkPxZM/exec';
   let scanner = null, camAtiva = false, ocupado = false;
+  let ultimoScan = '', ultimoScanTs = 0, aguardandoApelido = false;
   const $ = id => document.getElementById(id);
 
   function getToken() {
@@ -57,7 +58,9 @@
       headers: { 'Content-Type': 'text/plain;charset=utf-8' },
       body: JSON.stringify({ ...dados, token: getToken() })
     });
-    const j = await r.json();
+    let j;
+    try { j = await r.json(); }
+    catch (_) { throw new Error('Resposta inválida do servidor (HTTP ' + r.status + '). Verifique a implantação do Apps Script.'); }
     if (j.erro) {
       if (j.erro.indexOf('Token') >= 0) localStorage.removeItem('estoque_token');
       throw new Error(j.erro);
@@ -82,6 +85,7 @@
         resetar();
       } else {
         $('novo').style.display = 'block';
+        aguardandoApelido = true;
         $('apelido').value = '';
         $('apelido').focus();
         msg('Código ' + r.codigo + ' ainda não cadastrado.', 'info');
@@ -102,6 +106,8 @@
   async function salvarNovo() {
     const ap = $('apelido').value.trim();
     if (!ap) return msg('Digite o apelido.', 'err');
+    if (ocupado) return;
+    ocupado = true;
     try {
       await api({ acao: 'registrar', codigo: $('codigo').value.trim(), apelido: ap });
       msg('✅ Cadastrado e registrado: ' + ap.toUpperCase(), 'ok');
@@ -114,6 +120,7 @@
   function resetar() {
     $('codigo').value = ''; $('apelido').value = '';
     $('novo').style.display = 'none';
+    aguardandoApelido = false;
     ocupado = false;
     $('codigo').focus();
   }
@@ -124,7 +131,10 @@
     if (camAtiva) { scanner.stop().then(() => { $('reader').innerHTML = ''; camAtiva = false; }); return; }
     scanner = new Html5Qrcode('reader');
     scanner.start({ facingMode: 'environment' }, { fps: 10, qrbox: 250 }, texto => {
-      if (ocupado) return;
+      if (ocupado || aguardandoApelido) return;
+      const agora = Date.now();
+      if (texto === ultimoScan && agora - ultimoScanTs < 4000) { ultimoScanTs = agora; return; }
+      ultimoScan = texto; ultimoScanTs = agora;
       $('codigo').value = texto;
       processar();
     }).then(() => camAtiva = true)
