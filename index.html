@@ -28,7 +28,7 @@
   <div id="novo">
     <p><b>Código novo!</b> Informe o apelido da peça:</p>
     <input id="apelido" placeholder="Apelido da peça">
-    <button class="ia" onclick="sugerir()">✨ Sugerir com Grok</button>
+    <button class="ia" onclick="sugerir()">✨ Sugerir com Gemini</button>
     <button onclick="salvarNovo()">Salvar</button>
     <button class="sec" onclick="cancelar()">Cancelar</button>
   </div>
@@ -91,11 +91,11 @@
   }
 
   async function sugerir() {
-    msg('Perguntando ao Grok...', 'info');
+    msg('Perguntando ao Gemini...', 'info');
     try {
       const r = await api({ acao: 'sugerir', codigo: $('codigo').value.trim() });
       if (r.apelido) { $('apelido').value = r.apelido; msg('Sugestão: ' + r.apelido + ' (confira antes de salvar)', 'info'); }
-      else msg('Grok não teve certeza. Digite manualmente.', 'err');
+      else msg('Gemini não teve certeza. Digite manualmente.', 'err');
     } catch (e) { erro(e); }
   }
 
