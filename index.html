@@ -2,18 +2,26 @@
 <html>
 <head>
   <base target="_top">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <style>
-    body { font-family: Arial, sans-serif; margin: 0; padding: 16px; background: #f2f4f7; }
-    .card { background: #fff; border-radius: 12px; padding: 16px; max-width: 480px; margin: auto; box-shadow: 0 2px 8px #0002; }
-    h2 { margin-top: 0; }
-    input, button { width: 100%; box-sizing: border-box; padding: 14px; font-size: 18px; margin-top: 10px; border-radius: 8px; border: 1px solid #bbb; }
-    button { background: #1a4a8a; color: #fff; border: none; cursor: pointer; }
-    button.sec { background: #666; }
+    * { -webkit-tap-highlight-color: transparent; }
+    body { font-family: -apple-system, 'Segoe UI', Roboto, Arial, sans-serif; margin: 0; padding: 12px; background: #eef1f6; color: #1c2430; }
+    .card { background: #fff; border-radius: 18px; padding: 20px 16px; max-width: 480px; margin: 8px auto; box-shadow: 0 4px 16px #1a4a8a22; }
+    h2 { margin: 0 0 14px; font-size: 22px; text-align: center; color: #1a4a8a; }
+    input, button { width: 100%; box-sizing: border-box; padding: 14px; font-size: 18px; margin-top: 10px; border-radius: 12px; font-family: inherit; }
+    input { border: 2px solid #d3dae6; background: #fafbfd; outline: none; text-transform: uppercase; }
+    input:focus { border-color: #1a4a8a; background: #fff; }
+    button { background: #1a4a8a; color: #fff; border: none; cursor: pointer; font-weight: 600; min-height: 52px; transition: transform .1s; }
+    button:active { transform: scale(.97); }
+    button.sec { background: #5f6b7a; }
     button.ia { background: #7a3db8; }
-    #msg { margin-top: 14px; padding: 12px; border-radius: 8px; display: none; font-size: 17px; }
-    .ok { background: #d8f5d8; } .err { background: #fcdcdc; } .info { background: #e3ecff; }
-    #novo { display: none; }
-    #reader { margin-top: 10px; }
+    #msg { margin-top: 16px; padding: 14px; border-radius: 12px; display: none; font-size: 17px; font-weight: 600; word-break: break-word; line-height: 1.35; }
+    .ok { background: #d8f5d8; color: #17621f; } .err { background: #fcdcdc; color: #8a1c1c; } .info { background: #e3ecff; color: #1a3d73; }
+    #novo { display: none; margin-top: 16px; padding-top: 14px; border-top: 2px dashed #d3dae6; }
+    #novo p { margin: 0 0 4px; font-size: 17px; }
+    #opcoes button { background: #efe6fa; color: #4a2478; border: 2px solid #c9b3e6; min-height: 48px; }
+    #reader { margin-top: 12px; border-radius: 12px; overflow: hidden; }
+    #reader video { max-width: 100%; }
   </style>
 </head>
 <body>
