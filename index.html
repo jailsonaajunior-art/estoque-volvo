@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <base target="_top">
+  <style>
+    body { font-family: Arial, sans-serif; margin: 0; padding: 16px; background: #f2f4f7; }
+    .card { background: #fff; border-radius: 12px; padding: 16px; max-width: 480px; margin: auto; box-shadow: 0 2px 8px #0002; }
+    h2 { margin-top: 0; }
+    input, button { width: 100%; box-sizing: border-box; padding: 14px; font-size: 18px; margin-top: 10px; border-radius: 8px; border: 1px solid #bbb; }
+    button { background: #1a4a8a; color: #fff; border: none; cursor: pointer; }
+    button.sec { background: #666; }
+    button.ia { background: #7a3db8; }
+    #msg { margin-top: 14px; padding: 12px; border-radius: 8px; display: none; font-size: 17px; }
+    .ok { background: #d8f5d8; } .err { background: #fcdcdc; } .info { background: #e3ecff; }
+    #novo { display: none; }
+    #reader { margin-top: 10px; }
+  </style>
+</head>
+<body>
+<div class="card">
+  <h2>📦 Estoque Volvo</h2>
+
+  <input id="codigo" placeholder="Leia o QR Code / digite o código" autofocus autocomplete="off">
+  <button onclick="processar()">Registrar</button>
+  <button class="sec" onclick="toggleCamera()">📷 Usar câmera</button>
+  <div id="reader"></div>
+
+  <div id="novo">
+    <p><b>Código novo!</b> Informe o apelido da peça:</p>
+    <input id="apelido" placeholder="Apelido da peça">
+    <button class="ia" onclick="sugerir()">✨ Sugerir com Grok</button>
+    <button onclick="salvarNovo()">Salvar</button>
+    <button class="sec" onclick="cancelar()">Cancelar</button>
+  </div>
+
+  <div id="msg"></div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html5-qrcode/2.3.8/html5-qrcode.min.js"></script>
+<script>
+  const API_URL = 'https://script.google.com/macros/s/AKfycbyj-5qFX_4Ugr-atqZNijr1fOalvreXnxkla23BAtMayV0BrudGjjyOYBWa1BUkPxZM/exec';
+  let scanner = null, camAtiva = false, ocupado = false;
+  const $ = id => document.getElementById(id);
+
+  function getToken() {
+    let t = localStorage.getItem('estoque_token');
+    if (!t) {
+      t = prompt('Digite a senha do sistema:') || '';
+      if (t) localStorage.setItem('estoque_token', t);
+    }
+    return t;
+  }
+
+  async function api(dados) {
+    const r = await fetch(API_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ ...dados, token: getToken() })
+    });
+    const j = await r.json();
+    if (j.erro) {
+      if (j.erro.indexOf('Token') >= 0) localStorage.removeItem('estoque_token');
+      throw new Error(j.erro);
+    }
+    return j;
+  }
+
+  function msg(t, cls) { const m = $('msg'); m.className = cls; m.textContent = t; m.style.display = 'block'; }
+
+  $('codigo').addEventListener('keydown', e => { if (e.key === 'Enter') processar(); });
+
+  async function processar() {
+    const cod = $('codigo').value.trim();
+    if (!cod || ocupado) return;
+    ocupado = true;
+    msg('Consultando...', 'info');
+    try {
+      const r = await api({ acao: 'buscar', codigo: cod });
+      if (r.existe) {
+        await api({ acao: 'registrar', codigo: r.codigo, apelido: r.apelido });
+        msg('✅ ' + r.codigo + ' → ' + r.apelido, 'ok');
+        resetar();
+      } else {
+        $('novo').style.display = 'block';
+        $('apelido').value = '';
+        $('apelido').focus();
+        msg('Código ' + r.codigo + ' ainda não cadastrado.', 'info');
+        ocupado = false;
+      }
+    } catch (e) { erro(e); }
+  }
+
+  async function sugerir() {
+    msg('Perguntando ao Grok...', 'info');
+    try {
+      const r = await api({ acao: 'sugerir', codigo: $('codigo').value.trim() });
+      if (r.apelido) { $('apelido').value = r.apelido; msg('Sugestão: ' + r.apelido + ' (confira antes de salvar)', 'info'); }
+      else msg('Grok não teve certeza. Digite manualmente.', 'err');
+    } catch (e) { erro(e); }
+  }
+
+  async function salvarNovo() {
+    const ap = $('apelido').value.trim();
+    if (!ap) return msg('Digite o apelido.', 'err');
+    try {
+      await api({ acao: 'registrar', codigo: $('codigo').value.trim(), apelido: ap });
+      msg('✅ Cadastrado e registrado: ' + ap.toUpperCase(), 'ok');
+      resetar();
+    } catch (e) { erro(e); }
+  }
+
+  function cancelar() { resetar(); $('msg').style.display = 'none'; }
+
+  function resetar() {
+    $('codigo').value = ''; $('apelido').value = '';
+    $('novo').style.display = 'none';
+    ocupado = false;
+    $('codigo').focus();
+  }
+
+  function erro(e) { msg('Erro: ' + e.message, 'err'); ocupado = false; }
+
+  function toggleCamera() {
+    if (camAtiva) { scanner.stop().then(() => { $('reader').innerHTML = ''; camAtiva = false; }); return; }
+    scanner = new Html5Qrcode('reader');
+    scanner.start({ facingMode: 'environment' }, { fps: 10, qrbox: 250 }, texto => {
+      if (ocupado) return;
+      $('codigo').value = texto;
+      processar();
+    }).then(() => camAtiva = true)
+      .catch(e => msg('Câmera indisponível: ' + e, 'err'));
+  }
+</script>
+</body>
+</html>
