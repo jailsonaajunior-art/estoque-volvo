@@ -13,7 +13,7 @@
       --line: #dce5ee;
       --surface: #fff;
       --page: #f2f6fa;
-      --control-height: 64px;
+      --control-height: 50px;
     }
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
     body {
@@ -68,21 +68,26 @@
     #codigo { font-weight: 650; letter-spacing: .04em; }
     textarea {
       display: block;
-      height: var(--control-height);
+      height: auto;
       min-height: var(--control-height);
-      padding: 3px 15px;
+      padding: 6px 15px;
       border: 1px solid #cbd8e5;
       border-radius: 13px;
       outline: none;
       background: #fbfcfe;
       color: var(--ink);
-      line-height: 1.1;
+      line-height: 1.25;
+      align-content: center;
       resize: none;
+      overflow-y: hidden;
       transition: border-color .15s, box-shadow .15s, background .15s;
     }
     textarea:focus { border-color: var(--blue); background: #fff; box-shadow: 0 0 0 3px #1768b21a; }
     .hint { margin: 7px 2px 0; color: var(--muted); line-height: 1.4; }
     button {
+      display: flex;
+      align-items: center;
+      justify-content: center;
       height: var(--control-height);
       min-height: var(--control-height);
       margin-top: 10px;
@@ -114,28 +119,24 @@
     #opcoes button {
       display: flex;
       align-items: center;
-      height: var(--control-height);
+      justify-content: flex-start;
+      height: auto;
       min-height: var(--control-height);
       margin: 0;
-      padding: 3px 12px;
+      padding: 8px 12px;
       border: 1px solid #c8d8e7;
       border-radius: 13px;
       background: #f6f9fc;
       color: #294762;
       font-weight: 600;
-      line-height: 1.1;
+      line-height: 1.25;
       text-align: left;
       overflow-wrap: anywhere;
-      overflow: hidden;
-      display: -webkit-box;
-      -webkit-box-orient: vertical;
-      line-clamp: 3;
-      -webkit-line-clamp: 3;
     }
     #opcoes button.selected { border-color: var(--blue); background: #eaf4fd; color: #124f86; box-shadow: inset 0 0 0 1px var(--blue); }
     .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; margin-top: 8px; }
     .actions button { margin-top: 0; }
-    #msg { display: none; margin-top: 16px; padding: 13px 14px; border-radius: 12px; font-weight: 600; line-height: 1.45; overflow-wrap: anywhere; }
+    #msg { display: none; align-items: center; min-height: var(--control-height); margin-top: 16px; padding: 10px 14px; border-radius: 12px; font-weight: 600; line-height: 1.45; overflow-wrap: anywhere; }
     .ok { background: #e7f6ec; color: #17633a; }
     .err { background: #fff0ef; color: #a1322b; }
     .info { background: #edf5fc; color: #214f78; }
@@ -195,6 +196,15 @@
   let ultimoScan = '', ultimoScanTs = 0, aguardandoApelido = false;
   const $ = id => document.getElementById(id);
 
+  function ajustarAlturaApelido() {
+    const campo = $('apelido');
+    campo.style.height = 'auto';
+    campo.style.height = Math.max(
+      parseFloat(getComputedStyle(campo).minHeight),
+      campo.scrollHeight + 2
+    ) + 'px';
+  }
+
   function getToken() {
     let t = localStorage.getItem('estoque_token');
     if (!t) {
@@ -242,7 +252,7 @@
     return j;
   }
 
-  function msg(t, cls) { const m = $('msg'); m.className = cls; m.textContent = t; m.style.display = 'block'; }
+  function msg(t, cls) { const m = $('msg'); m.className = cls; m.textContent = t; m.style.display = 'flex'; }
 
   $('codigo').addEventListener('keydown', e => { if (e.key === 'Enter') processar(); });
 
@@ -255,14 +265,18 @@
       b.textContent = o.rotulo;
       b.onclick = () => {
         $('apelido').value = o.valor;
+        ajustarAlturaApelido();
         $('opcoes').querySelectorAll('button').forEach(opcao => opcao.classList.remove('selected'));
         b.classList.add('selected');
       };
       $('opcoes').appendChild(b);
     });
     $('apelido').value = ops.length === 1 ? ops[0].valor : '';
+    ajustarAlturaApelido();
     if (ops.length === 1) $('opcoes').firstElementChild.classList.add('selected');
   }
+
+  $('apelido').addEventListener('input', ajustarAlturaApelido);
 
   async function buscarOpcoes(cod) {
     const r = await api({ acao: 'buscar', codigo: cod });
@@ -334,6 +348,7 @@
 
   function resetar() {
     $('codigo').value = ''; $('apelido').value = ''; $('opcoes').innerHTML = '';
+    ajustarAlturaApelido();
     $('novo').style.display = 'none';
     aguardandoApelido = false;
     ocupado = false;
