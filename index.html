@@ -107,6 +107,9 @@
     button.ia { background: #6545a5; }
     #reader { margin-top: 14px; overflow: hidden; border-radius: 14px; }
     #reader video { max-width: 100%; }
+    #reader.cheia { position: fixed !important; inset: 0; z-index: 1000; margin: 0; border-radius: 0; background: #000; display: flex; flex-direction: column; justify-content: center; }
+    #reader.cheia video { width: 100% !important; }
+    #fecharCam { display: none; position: fixed; z-index: 1001; left: 16px; right: 16px; bottom: max(20px, env(safe-area-inset-bottom)); width: auto; }
     #novo {
       display: none;
       margin-top: 22px;
@@ -170,6 +173,7 @@
   <button onclick="processar()">Buscar peça</button>
   <button class="sec" onclick="toggleCamera()">Ler código com a câmera</button>
   <div id="reader"></div>
+  <button id="fecharCam" class="sec" type="button" onclick="fecharCamera()">Fechar câmera</button>
 
   <div id="novo">
     <p>Confirme o apelido da peça</p>
@@ -352,6 +356,7 @@
 
   async function fecharCamera() {
     if (!camAtiva) return;
+    telaCheia(false);
     camAtiva = false;
     try {
       await scanner.stop();
@@ -363,22 +368,34 @@
 
   async function aoLerCodigo(texto) {
     if (!camAtiva || ocupado || aguardandoApelido) return;
+    if (texto.trim().toUpperCase() === 'VOE') return;
     $('codigo').value = texto;
     const fechando = fecharCamera();
     processar();
     await fechando;
   }
 
+  function telaCheia(ativa) {
+    $('reader').classList.toggle('cheia', ativa);
+    $('fecharCam').style.display = ativa ? 'flex' : 'none';
+    document.body.style.overflow = ativa ? 'hidden' : '';
+  }
+
+  function areaLeitura(largura, altura) {
+    return { width: Math.floor(largura * 0.85), height: Math.floor(Math.min(altura * 0.5, 260)) };
+  }
+
   async function toggleCamera() {
     if (camAtiva) return fecharCamera();
     if (ocupado) return msg('Aguarde a consulta terminar.', 'info');
     if (aguardandoApelido) cancelar();
-    
+    telaCheia(true);
     scanner = new Html5Qrcode('reader');
     try {
-      await scanner.start({ facingMode: 'environment' }, { fps: 10, qrbox: 250 }, aoLerCodigo);
+      await scanner.start({ facingMode: 'environment' }, { fps: 10, qrbox: areaLeitura }, aoLerCodigo);
       camAtiva = true;
     } catch (e) {
+      telaCheia(false);
       msg('Câmera indisponível: ' + e, 'err');
     }
   }
