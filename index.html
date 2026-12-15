@@ -371,6 +371,9 @@
 
   async function toggleCamera() {
     if (camAtiva) return fecharCamera();
+    if (ocupado) return msg('Aguarde a consulta terminar.', 'info');
+    if (aguardandoApelido) cancelar();
+    
     scanner = new Html5Qrcode('reader');
     try {
       await scanner.start({ facingMode: 'environment' }, { fps: 10, qrbox: 250 }, aoLerCodigo);
