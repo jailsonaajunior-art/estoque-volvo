@@ -144,8 +144,7 @@
     .err { background: #fff0ef; color: #a1322b; }
     .info { background: #edf5fc; color: #214f78; }
     details { margin-top: 18px; color: var(--muted); }
-    details summary { cursor: pointer; }
-    details summary { list-style: none; }
+    details summary { cursor: pointer; list-style: none; }
     details summary::-webkit-details-marker { display: none; }
     #tempos { white-space: pre-wrap; overflow-wrap: anywhere; }
     @media (max-width: 380px) {
@@ -199,6 +198,7 @@
   let scanner = null, camAtiva = false, ocupado = false;
   let aguardandoApelido = false;
   const $ = id => document.getElementById(id);
+  const paraOpcoes = lista => (lista || []).map(o => ({ valor: o, rotulo: o }));
 
   function ajustarAlturaApelido() {
     const campo = $('apelido');
@@ -219,14 +219,7 @@
   }
 
   function logTempo(texto) {
-    let el = $('tempos');
-    if (!el) {
-      el = document.createElement('pre');
-      el.id = 'tempos';
-      el.style.cssText = 'white-space:pre-wrap';
-      document.querySelector('.card').appendChild(el);
-    }
-    el.textContent += texto + '\n';
+    $('tempos').textContent += texto + '\n';
   }
 
   async function api(dados) {
@@ -275,9 +268,9 @@
       };
       $('opcoes').appendChild(b);
     });
-    $('apelido').value = ops.length === 1 ? ops[0].valor : '';
+    $('apelido').value = '';
     ajustarAlturaApelido();
-    if (ops.length === 1) $('opcoes').firstElementChild.classList.add('selected');
+    if (ops.length === 1) $('opcoes').firstElementChild.click();
   }
 
   $('apelido').addEventListener('input', ajustarAlturaApelido);
@@ -286,7 +279,7 @@
     const a = await api({ acao: 'aproximar', codigo: cod });
     return {
       texto: a.lista.length ? 'Qual destes itens você está cadastrando?' : 'Código não encontrado. Digite o apelido ou pergunte ao Gemini.',
-      ops: a.lista.map(o => ({ valor: o, rotulo: o }))
+      ops: paraOpcoes(a.lista)
     };
   }
 
@@ -320,8 +313,7 @@
     try {
       const r = await api({ acao: 'sugerir', codigo: $('codigo').value.trim() });
       if (!aguardandoApelido) return;
-      $('opcoes').innerHTML = '';
-      const ops = (r.opcoes || []).map(o => ({ valor: o, rotulo: o }));
+      const ops = paraOpcoes(r.opcoes);
       if (!ops.length) return msg('Nenhuma sugestão encontrada. Digite manualmente.', 'err');
       mostrarOpcoes(ops);
       msg('Sugestão do Google/Gemini (confira antes de salvar).', 'info');
