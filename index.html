@@ -34,10 +34,10 @@
   <div id="reader"></div>
 
   <div id="novo">
-    <p><b>Código novo!</b> Informe o apelido da peça:</p>
+    <p>Escolha ou informe o apelido da peça:</p>
     <input id="apelido" placeholder="Apelido da peça">
     <div id="opcoes"></div>
-    <button class="ia" onclick="sugerir()">✨ Ver sugestões</button>
+    <button class="ia" style="display:none" onclick="sugerir()">✨ Perguntar ao Gemini</button>
     <button onclick="salvarNovo()">Salvar</button>
     <button class="sec" onclick="cancelar()">Cancelar</button>
   </div>
@@ -81,28 +81,48 @@
 
   $('codigo').addEventListener('keydown', e => { if (e.key === 'Enter') processar(); });
 
+  function mostrarOpcoes(ops) {
+    $('opcoes').innerHTML = '';
+    ops.forEach(o => {
+      const b = document.createElement('button');
+      b.className = 'sec';
+      b.textContent = o.rotulo;
+      b.onclick = () => { $('apelido').value = o.valor; };
+      $('opcoes').appendChild(b);
+    });
+    $('apelido').value = ops.length === 1 ? ops[0].valor : '';
+  }
+
+  async function buscarOpcoes(cod) {
+    const r = await api({ acao: 'buscar', codigo: cod });
+    if (r.existe) return {
+      texto: 'Itens já cadastrados com o código ' + cod + ':',
+      ops: r.itens.map(i => ({ valor: i.apelido, rotulo: `${i.apelido} (${i.qtd}x) - ${i.ultima}` }))
+    };
+
+    msg('Procurando apelidos parecidos...', 'info');
+    const a = await api({ acao: 'aproximar', codigo: cod });
+    return {
+      texto: a.lista.length ? 'Código novo. Apelidos mais próximos:' : 'Código não encontrado em nenhum lugar. Digite ou pergunte ao Gemini.',
+      ops: a.lista.map(o => ({ valor: o, rotulo: o }))
+    };
+  }
+
   async function processar() {
     const cod = $('codigo').value.trim();
-    if (!cod || ocupado) return;
+    if (!cod || ocupado || aguardandoApelido) return;
     ocupado = true;
     msg('Consultando...', 'info');
     try {
-      const r = await api({ acao: 'buscar', codigo: cod });
-      if (r.existe) {
-        await api({ acao: 'registrar', codigo: r.codigo, apelido: r.apelido });
-        msg('✅ ' + r.codigo + ' → ' + r.apelido, 'ok');
-        resetar();
-      } else {
-        $('novo').style.display = 'block';
-        aguardandoApelido = true;
-        $('apelido').value = '';
-        $('apelido').focus();
-        msg('Código ' + r.codigo + ' ainda não cadastrado.', 'info');
-        ocupado = false;
-      }
+      const { texto, ops } = await buscarOpcoes(cod);
+      aguardandoApelido = true;
+      $('novo').style.display = 'block';
+      document.querySelector('button.ia').style.display = ops.length ? 'none' : '';
+      mostrarOpcoes(ops);
+      msg(texto, 'info');
+      ocupado = false;
     } catch (e) { erro(e); }
   }
-
   let sugerindo = false;
   async function sugerir() {
     if (sugerindo) return;
@@ -115,19 +135,10 @@
       const r = await api({ acao: 'sugerir', codigo: $('codigo').value.trim() });
       if (!aguardandoApelido) return;
       $('opcoes').innerHTML = '';
-      const ops = Array.from(new Set(r.opcoes || []));
+      const ops = (r.opcoes || []).map(o => ({ valor: o, rotulo: o }));
       if (!ops.length) return msg('Nenhuma sugestão encontrada. Digite manualmente.', 'err');
-      ops.forEach(o => {
-        const b = document.createElement('button');
-        b.className = 'sec';
-        b.textContent = o;
-        b.onclick = () => { $('apelido').value = o; };
-        $('opcoes').appendChild(b);
-      });
-      if (ops.length === 1) $('apelido').value = ops[0];
-      msg(r.fonte === 'planilha'
-        ? 'Opções da planilha: toque em uma para escolher.'
-        : 'Sugestão do Google/Gemini (confira antes de salvar).', 'info');
+      mostrarOpcoes(ops);
+      msg('Sugestão do Google/Gemini (confira antes de salvar).', 'info');
     } catch (e) { erro(e); }
     finally { sugerindo = false; btIa.disabled = false; }
   }
