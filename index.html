@@ -389,6 +389,7 @@
     if (camAtiva) return fecharCamera();
     if (ocupado) return msg('Aguarde a consulta terminar.', 'info');
     if (aguardandoApelido) cancelar();
+    document.activeElement?.blur();
     telaCheia(true);
     scanner = new Html5Qrcode('reader');
     try {
