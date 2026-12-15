@@ -4,45 +4,188 @@
   <base target="_top">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <style>
-    * { -webkit-tap-highlight-color: transparent; }
-    body { font-family: -apple-system, 'Segoe UI', Roboto, Arial, sans-serif; margin: 0; padding: 12px; background: #eef1f6; color: #1c2430; }
-    .card { background: #fff; border-radius: 18px; padding: 20px 16px; max-width: 480px; margin: 8px auto; box-shadow: 0 4px 16px #1a4a8a22; }
-    h2 { margin: 0 0 14px; font-size: 22px; text-align: center; color: #1a4a8a; }
-    input, button { width: 100%; box-sizing: border-box; padding: 14px; font-size: 18px; margin-top: 10px; border-radius: 12px; font-family: inherit; }
-    input { border: 2px solid #d3dae6; background: #fafbfd; outline: none; text-transform: uppercase; }
-    input:focus { border-color: #1a4a8a; background: #fff; }
-    button { background: #1a4a8a; color: #fff; border: none; cursor: pointer; font-weight: 600; min-height: 52px; transition: transform .1s; }
-    button:disabled { opacity: .5; cursor: not-allowed; }
-    button.sec { background: #5f6b7a; }
-    button.ia { background: #7a3db8; }
-    #msg { margin-top: 16px; padding: 14px; border-radius: 12px; display: none; font-size: 17px; font-weight: 600; word-break: break-word; line-height: 1.35; }
-    .ok { background: #d8f5d8; color: #17621f; } .err { background: #fcdcdc; color: #8a1c1c; } .info { background: #e3ecff; color: #1a3d73; }
-    #novo { display: none; margin-top: 16px; padding-top: 14px; border-top: 2px dashed #d3dae6; }
-    #novo p { margin: 0 0 4px; font-size: 17px; }
-    #opcoes button { background: #efe6fa; color: #4a2478; border: 2px solid #c9b3e6; min-height: 48px; }
-    #reader { margin-top: 12px; border-radius: 12px; overflow: hidden; }
+    :root {
+      color-scheme: light;
+      --navy: #14365d;
+      --blue: #1768b2;
+      --ink: #172b42;
+      --muted: #64758a;
+      --line: #dce5ee;
+      --surface: #fff;
+      --page: #f2f6fa;
+      --control-height: 64px;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      min-height: 100vh;
+      margin: 0;
+      padding: max(16px, env(safe-area-inset-top)) 14px max(24px, env(safe-area-inset-bottom));
+      background: var(--page);
+      color: var(--ink);
+      font-family: -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
+      font-size: 16px;
+    }
+    h1, p, label, input, textarea, button, summary, pre { font-family: inherit; font-size: 16px; }
+    .card {
+      width: 100%;
+      max-width: 520px;
+      margin: 0 auto;
+      padding: 22px 18px;
+      background: var(--surface);
+      border: 1px solid #e8eef4;
+      border-radius: 22px;
+      box-shadow: 0 12px 34px #173a5b12;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; margin-bottom: 24px; }
+    .brand-icon {
+      display: grid;
+      width: 48px;
+      height: 48px;
+      flex: 0 0 48px;
+      place-items: center;
+      border-radius: 15px;
+      background: #e8f2fb;
+      font-size: 25px;
+    }
+    h1 { margin: 0; color: var(--navy); line-height: 1.2; }
+    .subtitle { margin: 4px 0 0; color: var(--muted); }
+    .section-label { display: block; margin: 0 0 8px; color: #344b63; font-weight: 700; }
+    .input-wrap { position: relative; }
+    input, textarea, button { width: 100%; font: inherit; }
+    input {
+      height: var(--control-height);
+      min-height: var(--control-height);
+      padding: 0 15px;
+      border: 1px solid #cbd8e5;
+      border-radius: 13px;
+      outline: none;
+      background: #fbfcfe;
+      color: var(--ink);
+      transition: border-color .15s, box-shadow .15s, background .15s;
+    }
+    input::placeholder { color: #8796a7; }
+    input:focus { border-color: var(--blue); background: #fff; box-shadow: 0 0 0 3px #1768b21a; }
+    #codigo { font-weight: 650; letter-spacing: .04em; }
+    textarea {
+      display: block;
+      height: var(--control-height);
+      min-height: var(--control-height);
+      padding: 3px 15px;
+      border: 1px solid #cbd8e5;
+      border-radius: 13px;
+      outline: none;
+      background: #fbfcfe;
+      color: var(--ink);
+      line-height: 1.1;
+      resize: none;
+      transition: border-color .15s, box-shadow .15s, background .15s;
+    }
+    textarea:focus { border-color: var(--blue); background: #fff; box-shadow: 0 0 0 3px #1768b21a; }
+    .hint { margin: 7px 2px 0; color: var(--muted); line-height: 1.4; }
+    button {
+      height: var(--control-height);
+      min-height: var(--control-height);
+      margin-top: 10px;
+      padding: 10px 16px;
+      border: 0;
+      border-radius: 13px;
+      background: var(--blue);
+      color: #fff;
+      cursor: pointer;
+      font-weight: 700;
+      transition: transform .12s, background .12s, box-shadow .12s;
+    }
+    button:active { transform: scale(.985); }
+    button:focus-visible { outline: 3px solid #78b9f1; outline-offset: 2px; }
+    button:disabled { opacity: .55; cursor: not-allowed; }
+    button.sec { border: 1px solid #cbd8e5; background: #fff; color: #31516f; }
+    button.ia { background: #6545a5; }
+    #reader { margin-top: 14px; overflow: hidden; border-radius: 14px; }
     #reader video { max-width: 100%; }
+    #novo {
+      display: none;
+      margin-top: 22px;
+      padding-top: 20px;
+      border-top: 1px solid var(--line);
+    }
+    #novo p { margin: 0 0 14px; color: var(--ink); font-weight: 700; }
+    #apelido { text-transform: uppercase; }
+    #opcoes { display: grid; gap: 10px; margin-top: 10px; }
+    #opcoes button {
+      display: flex;
+      align-items: center;
+      height: var(--control-height);
+      min-height: var(--control-height);
+      margin: 0;
+      padding: 3px 12px;
+      border: 1px solid #c8d8e7;
+      border-radius: 13px;
+      background: #f6f9fc;
+      color: #294762;
+      font-weight: 600;
+      line-height: 1.1;
+      text-align: left;
+      overflow-wrap: anywhere;
+      overflow: hidden;
+      display: -webkit-box;
+      -webkit-box-orient: vertical;
+      line-clamp: 3;
+      -webkit-line-clamp: 3;
+    }
+    #opcoes button.selected { border-color: var(--blue); background: #eaf4fd; color: #124f86; box-shadow: inset 0 0 0 1px var(--blue); }
+    .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; margin-top: 8px; }
+    .actions button { margin-top: 0; }
+    #msg { display: none; margin-top: 16px; padding: 13px 14px; border-radius: 12px; font-weight: 600; line-height: 1.45; overflow-wrap: anywhere; }
+    .ok { background: #e7f6ec; color: #17633a; }
+    .err { background: #fff0ef; color: #a1322b; }
+    .info { background: #edf5fc; color: #214f78; }
+    details { margin-top: 18px; color: var(--muted); }
+    details summary { cursor: pointer; }
+    details summary { list-style: none; }
+    details summary::-webkit-details-marker { display: none; }
+    #tempos { white-space: pre-wrap; overflow-wrap: anywhere; }
+    @media (max-width: 380px) {
+      .card { padding: 18px 15px; }
+      .actions { grid-template-columns: 1fr; gap: 0; }
+      .actions button + button { margin-top: 8px; }
+    }
   </style>
 </head>
 <body>
 <div class="card">
-  <h2>📦 Estoque Volvo</h2>
+  <header class="brand">
+    <div class="brand-icon" aria-hidden="true">📦</div>
+    <div>
+      <h1>Estoque Volvo</h1>
+      <p class="subtitle">Registro rápido de peças</p>
+    </div>
+  </header>
 
-  <input id="codigo" placeholder="Leia o QR Code / digite o código" autofocus autocomplete="off">
-  <button onclick="processar()">Registrar</button>
-  <button class="sec" onclick="toggleCamera()">📷 Usar câmera</button>
+  <label class="section-label" for="codigo">Código da peça</label>
+  <div class="input-wrap">
+    <input id="codigo" placeholder="Ex.: 14515053" autofocus autocomplete="off" aria-describedby="codigo-hint">
+  </div>
+  <p class="hint" id="codigo-hint">Digite o código ou leia a etiqueta com a câmera.</p>
+  <button onclick="processar()">Buscar peça</button>
+  <button class="sec" onclick="toggleCamera()">Ler código com a câmera</button>
   <div id="reader"></div>
 
   <div id="novo">
-    <p>Escolha ou informe o apelido da peça:</p>
-    <input id="apelido" placeholder="Apelido da peça">
-    <div id="opcoes"></div>
-    <button class="ia" style="display:none" onclick="sugerir()">✨ Perguntar ao Gemini</button>
-    <button onclick="salvarNovo()">Salvar</button>
-    <button class="sec" onclick="cancelar()">Cancelar</button>
+    <p>Confirme o apelido da peça</p>
+    <textarea id="apelido" rows="3" placeholder="Digite ou escolha uma opção" aria-label="Apelido da peça"></textarea>
+    <div id="opcoes" aria-label="Sugestões de apelido"></div>
+    <button class="ia" style="display:none" onclick="sugerir()">Sugerir apelido com Gemini</button>
+    <div class="actions">
+      <button onclick="salvarNovo()">Salvar registro</button>
+      <button class="sec" onclick="cancelar()">Cancelar</button>
+    </div>
   </div>
 
-  <div id="msg"></div>
+  <div id="msg" role="status" aria-live="polite"></div>
+  <details>
+    <summary>Detalhes técnicos</summary>
+    <pre id="tempos"></pre>
+  </details>
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html5-qrcode/2.3.8/html5-qrcode.min.js"></script>
@@ -66,7 +209,7 @@
     if (!el) {
       el = document.createElement('pre');
       el.id = 'tempos';
-      el.style.cssText = 'font-size:12px;white-space:pre-wrap';
+      el.style.cssText = 'white-space:pre-wrap';
       document.querySelector('.card').appendChild(el);
     }
     el.textContent += texto + '\n';
@@ -108,11 +251,17 @@
     ops.forEach(o => {
       const b = document.createElement('button');
       b.className = 'sec';
+      b.type = 'button';
       b.textContent = o.rotulo;
-      b.onclick = () => { $('apelido').value = o.valor; };
+      b.onclick = () => {
+        $('apelido').value = o.valor;
+        $('opcoes').querySelectorAll('button').forEach(opcao => opcao.classList.remove('selected'));
+        b.classList.add('selected');
+      };
       $('opcoes').appendChild(b);
     });
     $('apelido').value = ops.length === 1 ? ops[0].valor : '';
+    if (ops.length === 1) $('opcoes').firstElementChild.classList.add('selected');
   }
 
   async function buscarOpcoes(cod) {
@@ -125,7 +274,7 @@
     msg('Procurando apelidos parecidos...', 'info');
     const a = await api({ acao: 'aproximar', codigo: cod });
     return {
-      texto: a.lista.length ? 'Código novo. Apelidos mais próximos:' : 'Código não encontrado em nenhum lugar. Digite ou pergunte ao Gemini.',
+      texto: a.lista.length ? '' : 'Código não encontrado em nenhum lugar. Digite ou pergunte ao Gemini.',
       ops: a.lista.map(o => ({ valor: o, rotulo: o }))
     };
   }
@@ -141,7 +290,11 @@
       $('novo').style.display = 'block';
       document.querySelector('button.ia').style.display = ops.length ? 'none' : '';
       mostrarOpcoes(ops);
-      msg(texto, 'info');
+      if (texto) msg(texto, 'info');
+      else {
+        $('msg').textContent = '';
+        $('msg').style.display = 'none';
+      }
       ocupado = false;
     } catch (e) { erro(e); }
   }
@@ -172,7 +325,7 @@
     ocupado = true;
     try {
       await api({ acao: 'registrar', codigo: $('codigo').value.trim(), apelido: ap });
-      msg('✅ Cadastrado e registrado: ' + ap.toUpperCase(), 'ok');
+      msg('Cadastrado e registrado: ' + ap.toUpperCase(), 'ok');
       resetar();
     } catch (e) { erro(e); }
   }
