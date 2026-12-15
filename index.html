@@ -61,15 +61,37 @@
     return t;
   }
 
+  function logTempo(texto) {
+    let el = $('tempos');
+    if (!el) {
+      el = document.createElement('pre');
+      el.id = 'tempos';
+      el.style.cssText = 'font-size:12px;white-space:pre-wrap';
+      document.querySelector('.card').appendChild(el);
+    }
+    el.textContent += texto + '\n';
+  }
+
   async function api(dados) {
-    const r = await fetch(API_URL, {
-      method: 'POST',
-      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-      body: JSON.stringify({ ...dados, token: getToken() })
-    });
-    let j;
+    const token = getToken();
+    const t0 = performance.now();
+    logTempo(new Date().toLocaleTimeString() + ' > ' + dados.acao);
+    let r, j;
+    try {
+      r = await fetch(API_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ ...dados, token })
+      });
+    } catch (e) {
+      logTempo('  falhou após ' + Math.round(performance.now() - t0) + 'ms');
+      throw e;
+    }
     try { j = await r.json(); }
     catch (_) { throw new Error('Resposta inválida do servidor (HTTP ' + r.status + '). Verifique a implantação do Apps Script.'); }
+    const total = Math.round(performance.now() - t0);
+    logTempo('  total ' + total + 'ms | servidor ' + j._ms + 'ms | rede/fila ' + (total - j._ms) + 'ms');
+    if (j.etapas) logTempo('  ' + JSON.stringify(j.etapas));
     if (j.erro) {
       if (j.erro.indexOf('Token') >= 0) localStorage.removeItem('estoque_token');
       throw new Error(j.erro);
