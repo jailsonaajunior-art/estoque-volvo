@@ -193,7 +193,7 @@
 <script>
   const API_URL = 'https://script.google.com/macros/s/AKfycbzsIen4UI79IGce63B9I4kHIGz7JKNuc7fjJFNB3pbgyf9e9jmD4lKwNej1N6ppdhbM/exec';
   let scanner = null, camAtiva = false, ocupado = false;
-  let ultimoScan = '', ultimoScanTs = 0, aguardandoApelido = false;
+  let aguardandoApelido = false;
   const $ = id => document.getElementById(id);
 
   function ajustarAlturaApelido() {
@@ -279,16 +279,9 @@
   $('apelido').addEventListener('input', ajustarAlturaApelido);
 
   async function buscarOpcoes(cod) {
-    const r = await api({ acao: 'buscar', codigo: cod });
-    if (r.existe) return {
-      texto: 'Itens já cadastrados com o código ' + cod + ':',
-      ops: r.itens.map(i => ({ valor: i.apelido, rotulo: `${i.apelido} (${i.qtd}x) - ${i.ultima}` }))
-    };
-
-    msg('Procurando apelidos parecidos...', 'info');
     const a = await api({ acao: 'aproximar', codigo: cod });
     return {
-      texto: a.lista.length ? '' : 'Código não encontrado em nenhum lugar. Digite ou pergunte ao Gemini.',
+      texto: a.lista.length ? 'Qual destes itens você está cadastrando?' : 'Código não encontrado. Digite o apelido ou pergunte ao Gemini.',
       ops: a.lista.map(o => ({ valor: o, rotulo: o }))
     };
   }
@@ -357,18 +350,34 @@
 
   function erro(e) { msg('Erro: ' + e.message, 'err'); ocupado = false; }
 
-  function toggleCamera() {
-    if (camAtiva) { scanner.stop().then(() => { $('reader').innerHTML = ''; camAtiva = false; }); return; }
+  async function fecharCamera() {
+    if (!camAtiva) return;
+    camAtiva = false;
+    try {
+      await scanner.stop();
+      scanner.clear();
+    } catch (e) {
+      logTempo('Erro ao fechar câmera: ' + e);
+    }
+  }
+
+  async function aoLerCodigo(texto) {
+    if (!camAtiva || ocupado || aguardandoApelido) return;
+    $('codigo').value = texto;
+    const fechando = fecharCamera();
+    processar();
+    await fechando;
+  }
+
+  async function toggleCamera() {
+    if (camAtiva) return fecharCamera();
     scanner = new Html5Qrcode('reader');
-    scanner.start({ facingMode: 'environment' }, { fps: 10, qrbox: 250 }, texto => {
-      if (ocupado || aguardandoApelido) return;
-      const agora = Date.now();
-      if (texto === ultimoScan && agora - ultimoScanTs < 4000) { ultimoScanTs = agora; return; }
-      ultimoScan = texto; ultimoScanTs = agora;
-      $('codigo').value = texto;
-      processar();
-    }).then(() => camAtiva = true)
-      .catch(e => msg('Câmera indisponível: ' + e, 'err'));
+    try {
+      await scanner.start({ facingMode: 'environment' }, { fps: 10, qrbox: 250 }, aoLerCodigo);
+      camAtiva = true;
+    } catch (e) {
+      msg('Câmera indisponível: ' + e, 'err');
+    }
   }
 </script>
 </body>
