@@ -105,6 +105,12 @@
     button:disabled { opacity: .55; cursor: not-allowed; }
     button.sec { border: 1px solid #cbd8e5; background: #fff; color: #31516f; }
     button.ia { background: #6545a5; }
+    .tipos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 10px; }
+    .tipos button { margin-top: 0; padding: 10px 4px; opacity: .45; }
+    .tipos button.ativo { opacity: 1; box-shadow: 0 0 0 3px #fff, 0 0 0 5px currentColor; }
+    .tipos [data-tipo="ENTRADA"] { background: #1b8a4b; }
+    .tipos [data-tipo="SAÍDA"] { background: #c9362e; }
+    .tipos [data-tipo="ETIQUETA"] { background: #1768b2; }
     #reader { margin-top: 14px; overflow: hidden; border-radius: 14px; }
     #reader video { max-width: 100%; }
     #reader.cheia { position: fixed !important; inset: 0; z-index: 1000; margin: 0; border-radius: 0; background: #000; display: flex; flex-direction: column; justify-content: center; }
@@ -171,6 +177,11 @@
   <p class="hint" id="codigo-hint">Digite o código ou leia a etiqueta com a câmera.</p>
   <button onclick="processar()">Buscar peça</button>
   <button class="sec" onclick="toggleCamera()">Ler código com a câmera</button>
+  <div class="tipos">
+    <button type="button" data-tipo="ENTRADA" onclick="selecionarTipo(this)">Entrada</button>
+    <button type="button" data-tipo="SAÍDA" onclick="selecionarTipo(this)">Saída</button>
+    <button type="button" data-tipo="ETIQUETA" onclick="selecionarTipo(this)">Etiqueta</button>
+  </div>
   <div id="reader"></div>
   <button id="fecharCam" class="sec" type="button" onclick="fecharCamera()">Fechar câmera</button>
 
@@ -197,6 +208,13 @@
   const API_URL = 'https://script.google.com/macros/s/AKfycbzsIen4UI79IGce63B9I4kHIGz7JKNuc7fjJFNB3pbgyf9e9jmD4lKwNej1N6ppdhbM/exec';
   let scanner = null, camAtiva = false, ocupado = false;
   let aguardandoApelido = false;
+  let tipoAcao = null;
+
+  function selecionarTipo(botao) {
+    if (ocupado && aguardandoApelido) return;
+    tipoAcao = botao.dataset.tipo;
+    document.querySelectorAll('.tipos button').forEach(b => b.classList.toggle('ativo', b === botao));
+  }
   const $ = id => document.getElementById(id);
   const paraOpcoes = lista => (lista || []).map(o => ({ valor: o, rotulo: o }));
 
@@ -324,11 +342,12 @@
   async function salvarNovo() {
     const ap = $('apelido').value.trim();
     if (!ap) return msg('Digite o apelido.', 'err');
+    if (!tipoAcao) return msg('Selecione Entrada, Saída ou Etiqueta.', 'err');
     if (ocupado) return;
     ocupado = true;
     try {
-      await api({ acao: 'registrar', codigo: $('codigo').value.trim(), apelido: ap });
-      msg('Cadastrado e registrado: ' + ap.toUpperCase(), 'ok');
+      await api({ acao: 'registrar', tipo: tipoAcao, codigo: $('codigo').value.trim(), apelido: ap });
+      msg(tipoAcao + ' registrada: ' + ap.toUpperCase(), 'ok');
       resetar();
     } catch (e) { erro(e); }
   }
