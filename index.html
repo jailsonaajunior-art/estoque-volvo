@@ -189,7 +189,7 @@
     <p>Confirme o apelido da peça</p>
     <textarea id="apelido" rows="3" placeholder="Digite ou escolha uma opção" aria-label="Apelido da peça"></textarea>
     <div id="opcoes" aria-label="Sugestões de apelido"></div>
-    <button class="ia" style="display:none" onclick="sugerir()">Sugerir apelido com Gemini</button>
+    <button class="ia" style="display:none" onclick="sugerir()">Tentar identificar novamente</button>
     <div class="actions">
       <button onclick="salvarNovo()">Salvar registro</button>
       <button class="sec" onclick="cancelar()">Cancelar</button>
@@ -308,16 +308,28 @@
     ocupado = true;
     msg('Consultando...', 'info');
     try {
-      const { texto, ops } = await buscarOpcoes(cod);
+      const resultadoInterno = await buscarOpcoes(cod);
+      let ops = resultadoInterno.ops;
+      let texto = resultadoInterno.texto;
+
+      if (!ops.length) {
+        msg('Código não encontrado no catálogo interno. Consultando a loja Tracbel...', 'info');
+        const externo = await api({ acao: 'sugerir', codigo: cod });
+        ops = paraOpcoes(externo.opcoes);
+        if (ops.length) {
+          texto = externo.fonte === 'TRACBEL'
+            ? 'Produto encontrado na loja Tracbel. Confira a descrição antes de salvar.'
+            : 'Sugestão encontrada pela IA. Confira a descrição antes de salvar.';
+        } else {
+          texto = externo.mensagem || 'Não encontramos o código na Tracbel nem uma identificação segura. Digite o apelido manualmente.';
+        }
+      }
+
       aguardandoApelido = true;
       $('novo').style.display = 'block';
       document.querySelector('button.ia').style.display = ops.length ? 'none' : '';
       mostrarOpcoes(ops);
-      if (texto) msg(texto, 'info');
-      else {
-        $('msg').textContent = '';
-        $('msg').style.display = 'none';
-      }
+      msg(texto, ops.length ? 'info' : 'err');
       ocupado = false;
     } catch (e) { erro(e); }
   }
@@ -328,7 +340,7 @@
     sugerindo = true;
     const btIa = document.querySelector('button.ia');
     btIa.disabled = true;
-    msg('Analisando o código e procurando possíveis identificações...', 'info');
+    msg('Consultando Tracbel e, se necessário, a IA...', 'info');
     $('opcoes').innerHTML = '';
     try {
       const r = await api({ acao: 'sugerir', codigo: $('codigo').value.trim() });
