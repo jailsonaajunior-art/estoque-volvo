@@ -242,6 +242,7 @@
 
   async function api(dados) {
     const token = getToken();
+    if (!token) throw new Error('A senha do sistema é obrigatória.');
     const t0 = performance.now();
     logTempo(new Date().toLocaleTimeString() + ' > ' + dados.acao);
     let r, j;
@@ -258,7 +259,7 @@
     try { j = await r.json(); }
     catch (_) { throw new Error('Resposta inválida do servidor (HTTP ' + r.status + '). Verifique a implantação do Apps Script.'); }
     const total = Math.round(performance.now() - t0);
-    logTempo('  total ' + total + 'ms | servidor ' + j._ms + 'ms | rede/fila ' + (total - j._ms) + 'ms');
+    logTempo('  total ' + total + 'ms | servidor ' + (j._ms || 0) + 'ms | rede/fila ' + (total - (j._ms || 0)) + 'ms');
     if (j.etapas) logTempo('  ' + JSON.stringify(j.etapas));
     if (j.erro) {
       if (j.erro.indexOf('Token') >= 0) localStorage.removeItem('estoque_token');
@@ -296,7 +297,7 @@
   async function buscarOpcoes(cod) {
     const a = await api({ acao: 'aproximar', codigo: cod });
     return {
-      texto: a.lista.length ? 'Qual destes itens você está cadastrando?' : 'Código não encontrado. Digite o apelido ou pergunte ao Gemini.',
+      texto: a.lista.length ? 'Qual destes itens você está cadastrando?' : 'Código não encontrado. Digite o apelido ou peça uma sugestão à IA.',
       ops: paraOpcoes(a.lista)
     };
   }
@@ -320,21 +321,28 @@
       ocupado = false;
     } catch (e) { erro(e); }
   }
+
   let sugerindo = false;
   async function sugerir() {
-    if (sugerindo) return;
+    if (sugerindo || !aguardandoApelido) return;
     sugerindo = true;
     const btIa = document.querySelector('button.ia');
     btIa.disabled = true;
-    msg('Buscando sugestões...', 'info');
+    msg('Analisando o código e procurando possíveis identificações...', 'info');
     $('opcoes').innerHTML = '';
     try {
       const r = await api({ acao: 'sugerir', codigo: $('codigo').value.trim() });
       if (!aguardandoApelido) return;
       const ops = paraOpcoes(r.opcoes);
-      if (!ops.length) return msg('Nenhuma sugestão encontrada. Digite manualmente.', 'err');
+      if (!ops.length) {
+        msg(r.mensagem || 'Não foi possível identificar essa peça com segurança. Digite o apelido manualmente.', 'err');
+        return;
+      }
       mostrarOpcoes(ops);
-      msg('Sugestão do Google/Gemini (confira antes de salvar).', 'info');
+      let aviso = 'Sugestões da IA. Confira a identificação antes de salvar.';
+      if (r.confianca) aviso += ' Confiança estimada: ' + r.confianca + '%.';
+      if (r.pesquisaUsada) aviso += ' Pesquisa Google utilizada.';
+      msg(aviso, 'info');
     } catch (e) { erro(e); }
     finally { sugerindo = false; btIa.disabled = false; }
   }
