@@ -382,12 +382,14 @@
     msg('Preparando etiqueta...', 'info');
     try {
       if (!modeloEtiqueta) modeloEtiqueta = (await api({ acao: 'etiqueta' })).html;
-      const seguro = cod.replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+      const esc = s => s.replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+      const seguro = esc(cod);
+      const produto = esc($('apelido').value.trim().toUpperCase());
       $('frameEtiqueta')?.remove();
       const f = document.createElement('iframe');
       f.id = 'frameEtiqueta';
-      f.style.cssText = 'position:fixed;left:-9999px;width:60mm;height:40mm;border:0';
-      f.srcdoc = modeloEtiqueta.split('__CODIGO__').join(seguro);
+      f.style.cssText = 'position:fixed;left:-9999px;width:70mm;height:40mm;border:0';
+      f.srcdoc = modeloEtiqueta.split('__CODIGO__').join(seguro).split('__PRODUTO__').join(produto);
       document.body.appendChild(f);
       resetar();
       msg('Etiqueta enviada para a tela de impressão.', 'ok');
@@ -395,10 +397,10 @@
   }
 
   async function salvarNovo() {
-    if (tipoAcao === 'ETIQUETA') return imprimirEtiqueta();
     const ap = $('apelido').value.trim();
     if (!ap) return msg('Digite o apelido.', 'err');
     if (!tipoAcao) return msg('Selecione Entrada, Saída ou Etiqueta.', 'err');
+    if (tipoAcao === 'ETIQUETA') return imprimirEtiqueta();
     if (ocupado) return;
     ocupado = true;
     try {
