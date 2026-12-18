@@ -389,7 +389,7 @@
       $('frameEtiqueta')?.remove();
       const f = document.createElement('iframe');
       f.id = 'frameEtiqueta';
-      f.style.cssText = 'position:fixed;left:-9999px;width:70mm;height:40mm;border:0';
+      f.style.cssText = 'position:fixed;left:-9999px;width:40mm;height:70mm;border:0';
       f.srcdoc = modeloEtiqueta.split('__CODIGO__').join(seguro).split('__PRODUTO__').join(produto);
       document.body.appendChild(f);
       resetar();
